@@ -11,7 +11,7 @@ A proper Focus mode for your e-reader. Pacer shows your book one word at a time,
 - **The focal point never moves.** Two fixed guide lines mark the spot, and every word is placed so its bold focal letter lands exactly between them.
 - **One word at a time up to about 420 wpm.** Focus uses the fastest e-ink update. Above that speed, it groups words so the screen can keep up.
 - **Crisp on e-ink.** Words are drawn in pure black and white in a clear font, and ghosting is wiped at the ends of sentences.
-- **Natural rhythm.** Long words and punctuation get more time, so sentences still sound like sentences.
+- **Natural rhythm.** Long words get more time, and every sentence is followed by a half-second pause to take it in.
 - **Easy to stop and restart.** Tap to pause and see your place on the real page. Resuming goes back to the start of the sentence and builds up speed over 10 words.
 - **Your own books, in the reader you already use.** EPUB and PDF. No account, no internet connection.
 
@@ -79,7 +79,6 @@ Pacer's code is its own, but the ideas have a history. Thank you to:
 - [FastReader](https://github.com/karpushchenko/fastreader.koplugin) by Ivan Karpushchenko, which brought RSVP reading to KOReader first, and [its e-ink fork](https://github.com/PanBartosz/koreader-rsvp-plugin) by PanBartosz. Both are worth a look.
 - [Spreeder for KOReader](https://github.com/kwyta/Spreeder-Koreader) by kwyta, another take on speed reading modes for e-ink.
 - The [KOReader](https://github.com/koreader/koreader) team, whose reader, plugin system and e-ink work make this possible.
-- [Bookshelf](https://github.com/AndyHazz/bookshelf.koplugin) by AndyHazz and [ZenOS](https://github.com/xZenLabs/zen-os) by xZenLabs, whose repos were the model for this one.
 - Fonts: [Fira Sans](https://github.com/mozilla/Fira), © The Mozilla Foundation and Telefonica S.A., and [Andika](https://software.sil.org/andika/), © SIL International.
 
 ## Contributing

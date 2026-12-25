@@ -1,8 +1,13 @@
 # Changelog
 
-## 1.2.2
+## 1.2.3
 
 First public release.
+
+- Sentences are followed by a pause of half a second at any speed. It used to shrink as the speed went up.
+- Focus: punctuation no longer shifts the focal letter, and two-letter words focus on the first letter.
+
+## 1.2.2
 
 - Pacer now opens in Focus mode by default.
 - Focus: the focal letter stands out more, because the rest of the word is lighter. The heavier look is still available as **Fira Sans Medium** in the font menu.

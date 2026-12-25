@@ -61,15 +61,15 @@ function Pacing.length(text)
     return n
 end
 
--- Relative time one word deserves; 1 = an average word.
+-- Relative time one word deserves; 1 = an average word. Sentence ends are
+-- handled in duration(): their pause is a fixed time, whatever the speed.
 function Pacing.weight(text, smart)
     if not smart then return 1 end
     local n = Pacing.length(text)
     local w = 1
     if n <= 3 then w = 0.85 elseif n >= 13 then w = 1.5 elseif n >= 9 then w = 1.25 end
     if text:find("%d") then w = w + 0.25 end
-    if Pacing.endsSentence(text) then w = w + 1
-    elseif Pacing.endsClause(text) then w = w + 0.45 end
+    if not Pacing.endsSentence(text) and Pacing.endsClause(text) then w = w + 0.45 end
     return w
 end
 
@@ -78,11 +78,19 @@ function Pacing.autoWords(wpm, min_frame)
     return math.max(1, math.min(6, math.ceil(wpm / 60 * min_frame - 0.05)))
 end
 
+-- Extra seconds after a sentence, for the reader to take it in.
+Pacing.SENTENCE_PAUSE = 0.5
+
 -- Seconds for a list of tokens, never shorter than the screen can draw.
 function Pacing.duration(tokens, wpm, smart, min_frame)
-    local w = 0
-    for _, tok in ipairs(tokens) do w = w + Pacing.weight(tok.text, smart) end
-    return math.max(min_frame, w * 60 / wpm)
+    local w, pause = 0, 0
+    for _, tok in ipairs(tokens) do
+        w = w + Pacing.weight(tok.text, smart)
+        if smart and Pacing.endsSentence(tok.text) then
+            pause = pause + math.max(Pacing.SENTENCE_PAUSE, 60 / wpm)
+        end
+    end
+    return math.max(min_frame, w * 60 / wpm) + pause
 end
 
 -- Gentle start: how much longer to show a word when n were read since "Read".
@@ -90,11 +98,30 @@ function Pacing.rampUp(n)
     return 1 + 0.6 * math.max(0, 1 - n / 10)
 end
 
--- Byte range (start, stop) of the letter the eye should land on.
+-- Byte range (start, stop) of the letter the eye should land on: a little
+-- left of the middle, where words are recognised best.
 function Pacing.pivot(text)
-    local first = text:find("[%w\194-\244]") or 1
-    local n = Pacing.length(text:sub(first))
-    local k = n <= 1 and 0 or n <= 5 and 1 or n <= 9 and 2 or n <= 13 and 3 or 4
+    -- Quotes, dashes and other punctuation around the word are not part of it:
+    -- "shore," is centred like "shore". (Every general punctuation character
+    -- from U+2000 starts with byte 226; « and » are 194 171 / 194 187.)
+    local first, last = 1, #text
+    while first < last do
+        local head = text:sub(first)
+        local skip = head:match("^\226[\128-\191][\128-\191]") or head:match("^\194[\171\187]") or head:match("^[%p%s]")
+        if not skip then break end
+        first = first + #skip
+    end
+    if first > #text then first = 1 end
+    local dash = text:find("\u{2014}", first, true) -- "ago—never": centre the first part
+    if dash then last = dash - 1 end
+    while last > first do
+        local tail = text:sub(first, last)
+        local skip = tail:match("\226[\128-\191][\128-\191]$") or tail:match("\194[\171\187]$") or tail:match("[%p%s]$")
+        if not skip then break end
+        last = last - #skip
+    end
+    local n = Pacing.length(text:sub(first, last))
+    local k = n <= 2 and 0 or n <= 5 and 1 or n <= 9 and 2 or n <= 13 and 3 or 4
     local i = first
     while k > 0 and i <= #text do
         i = i + 1
