@@ -4,8 +4,34 @@
 
 First public release.
 
-- Sentences are followed by a pause of half a second at any speed. It used to shrink as the speed went up.
-- Focus: punctuation no longer shifts the focal letter, and two-letter words focus on the first letter.
+**Focus mode**
+
+- Every sentence is followed by a half-second pause, at any speed. It used to shrink as the speed went up.
+- The focal letter is steadier: punctuation no longer shifts it, it never lands on an apostrophe, dot or hyphen ("I'm", "U.S."), and two-letter words use the first letter.
+- Hebrew and Arabic words are drawn in the right order.
+
+**Reading**
+
+- Sentence ends are recognised after "No.", footnote numbers, closing „…“ quotes and dialogue dashes. "Capt.", "Ph.D." and similar no longer cause a false pause.
+- A dash or « that opens a line of dialogue stays with the word it introduces.
+- Your place is kept when you change the font size between sessions.
+- Fix: a book could not be started from its very last word.
+
+**PDF**
+
+- Fix: pages with a single line of text were skipped.
+- Fix: a long run of pages without text was taken for the end of the book.
+- Fix: words with curly apostrophes were split ("Don’" + "t").
+- Starting on a cover image moves on to the first page with text.
+
+**Controls**
+
+- Fix: two very quick taps in the top left corner could crash KOReader.
+- Fix: a closing notification could leave marks on the screen.
+- Tapping an empty margin no longer moves your place.
+- Reading pauses when a dialog opens on top.
+- "Real pace" no longer counts words you skipped.
+- Damaged settings are repaired instead of causing errors.
 
 ## 1.2.2
 

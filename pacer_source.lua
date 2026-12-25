@@ -66,7 +66,8 @@ function Rolling:build(xp, lead)
     -- Whatever opens the word: a quote or bracket, or at the start of a
     -- paragraph also a spaced dialogue dash ("— Так!").
     local opener = lead:match("\n([^\n]*)$")
-    local prefix = opener and opener:gsub("^%s+", "") or lead:match("(%S*)$") or ""
+    local prefix = opener and opener:gsub("^%s+", "")
+        or lead:match("(\194\171%s*%S*)$") or lead:match("(%S*)$") or "" -- French « mot
     if #prefix > 12 then prefix = prefix:match("(%S*)$") end
     local cursor, body = xp, ""
     for _ = 1, 12 do -- crengine splits "don't" or "3.14": glue pieces back
@@ -76,7 +77,7 @@ function Rolling:build(xp, lead)
         if not nxt or nxt == cursor then
             -- Very last word: collect the punctuation closing the book
             local stop = word_end
-            for _ = 1, 3 do
+            for _ = 1, 40 do
                 local c = stop and self.doc:getNextVisibleChar(stop)
                 if not c or c == stop then break end
                 stop = c
@@ -92,6 +93,7 @@ function Rolling:build(xp, lead)
             -- Spaced punctuation (French "mot !", " — ") belongs to this word
             -- unless it opens the next one.
             local mid = trim(rest:match("^([^\n]*)\n") or rest:match("^(.*%s)%S*$") or "")
+            mid = trim((mid:gsub("\194\171$", "")))
             if mid ~= "" and #mid <= 12 then body = body .. " " .. mid end
             tok.nxt_xp, tok.nxt_lead = nxt, rest
             break
@@ -126,8 +128,14 @@ function Rolling:prev(tok)
         tok.prv = false
         local p = self.doc:getPrevVisibleWordStart(tok.xp)
         if p and p ~= tok.xp then
-            tok.prv = self:build(self:snap(p))
-            tok.prv.nxt = tok
+            local t = self:build(self:snap(p))
+            -- Long unbroken text (URLs, Chinese) is cut into pieces: walk
+            -- forward until the piece that touches this token.
+            while t.nxt_xp and self.doc:compareXPointers(t.nxt_xp, tok.xp) == 1 do
+                t = self:next(t)
+            end
+            t.nxt = tok
+            tok.prv = t
         end
     end
     return tok.prv
@@ -139,13 +147,20 @@ function Rolling:first()
     -- The page's XPointer may sit in the middle of a word split across pages.
     local start = self.doc:getNextVisibleWordStart(xp)
     local prv = start and self.doc:getPrevVisibleWordStart(start)
+    if not start then -- already on the last word of the book
+        local stop = self.doc:getNextVisibleWordEnd(xp)
+        prv = stop and self.doc:getPrevVisibleWordStart(stop)
+    end
     if prv and self.doc:isXPointerInCurrentPage(prv) then start = prv end
     return start and self:build(self:snap(start))
 end
 
-function Rolling:fromBookmark(mark)
-    if type(mark) == "string" and self.doc:isXPointerInDocument(mark)
-            and self.doc:isXPointerInCurrentPage(mark) then
+-- anchor: where KOReader itself stood when Pacer closed. While that is
+-- unchanged the reader has not turned a page, so the bookmark still counts even
+-- if a new font size has moved it to another page.
+function Rolling:fromBookmark(mark, anchor)
+    if type(mark) ~= "string" or not self.doc:isXPointerInDocument(mark) then return end
+    if self.doc:isXPointerInCurrentPage(mark) or anchor and anchor == self.ui.rolling.xpointer then
         return self:build(mark)
     end
 end
@@ -154,7 +169,14 @@ function Rolling:bookmark(tok) return tok.xp end
 
 function Rolling:at(pos)
     local word = self.doc:getWordFromPosition(pos, true)
-    if word and word.pos0 then return self:fromSelection(word) end
+    if not (word and word.pos0) then return end
+    local tok = self:fromSelection(word)
+    -- crengine returns the nearest word even for a tap in the margin
+    local slack = require("device").screen:scaleBySize(20)
+    for _, b in ipairs(tok and self:boxes(tok, tok) or {}) do
+        if pos.x >= b.x - slack and pos.x <= b.x + b.w + slack
+                and pos.y >= b.y - slack and pos.y <= b.y + b.h + slack then return tok end
+    end
 end
 
 function Rolling:fromSelection(sel)
@@ -198,12 +220,19 @@ Paging.__index = Paging
 function Paging:load(page)
     if self.pages[page] then return self.pages[page] end
     local list = {}
-    local ok, lines = pcall(self.doc.getTextBoxes, self.doc, page)
+    -- Not getTextBoxes(): it ignores the text of pages with a single line
+    local ok, lines = pcall(self.doc.getPageTextBoxes, self.doc, page)
     local prev_line
     for _, line in ipairs(ok and lines or {}) do
         for i, w in ipairs(line) do
             local text = trim(w.word or "")
-            if text ~= "" then
+            local last = list[#list]
+            if text ~= "" and i > 1 and last and math.abs(w.x0 - line[i - 1].x1) < (w.y1 - w.y0) * 0.08
+                    and (last.text:find("\226\128[\144\145\152-\159]$") or text:find("^\226\128[\153\157]")) then
+                -- KOReader splits words at curly quotes: "Don’|t"
+                last.text = last.text .. text
+                last.box.w = w.x1 - last.box.x
+            elseif text ~= "" then
                 local h = w.y1 - w.y0
                 local para = i == 1 and (not prev_line or w.y0 - prev_line.y1 > h * 0.9 or w.y0 < prev_line.y0)
                 table.insert(list, { text = text, page = page, i = #list + 1, para = para and true or false,
@@ -219,7 +248,10 @@ end
 function Paging:next(tok)
     local list = self:load(tok.page)
     if list[tok.i + 1] then return list[tok.i + 1] end
-    for page = tok.page + 1, math.min(self.doc:getPageCount(), tok.page + 30) do
+    local started = os.clock()
+    for page = tok.page + 1, self.doc:getPageCount() do
+        -- Do not freeze on a long scanned book without any text
+        if page > tok.page + 30 and os.clock() - started > 8 then break end
         local l = self:load(page)
         if l[1] then
             self.pages[tok.page - 1] = nil
@@ -231,7 +263,9 @@ end
 
 function Paging:prev(tok)
     if tok.i > 1 then return self:load(tok.page)[tok.i - 1] end
-    for page = tok.page - 1, math.max(1, tok.page - 30), -1 do
+    local started = os.clock()
+    for page = tok.page - 1, 1, -1 do
+        if page < tok.page - 30 and os.clock() - started > 8 then break end
         local l = self:load(page)
         if l[1] then return l[#l] end
     end
@@ -261,7 +295,8 @@ function Paging:first()
             if self:rect(tok) then return tok end
         end
     end
-    return self:load(self.ui:getCurrentPage())[1]
+    local page = self.ui:getCurrentPage()
+    return self:load(page)[1] or self:next({ page = page, i = 0 }) or nil
 end
 
 function Paging:fromBookmark(mark)

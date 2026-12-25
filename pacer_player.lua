@@ -188,6 +188,9 @@ function Player:paintFocus(bb, x, y)
     for n, tok in ipairs(self.chunk) do words[n] = tok.text end
     local text, i, j = Pacing.anchor(words)
     local parts = { { text:sub(1, i - 1) }, { text:sub(i, j), self.settings.pivot }, { text:sub(j + 1) } }
+    if text:find("[\214-\219][\128-\191]") then -- Hebrew, Arabic: must be drawn as one run
+        parts = { { "" }, { text }, { "" } }
+    end
     -- Shrink until both sides of the focal letter fit
     local size, room = self.settings.font_size, anchor - margin
     while true do
@@ -306,6 +309,7 @@ function Player:paintTo(bb, x, y)
     if self.bar then
         local size = self.bar:getSize()
         self.bar:paintTo(bb, x, y + self.h - size.h)
+        self[1] = self.bar
     end
 end
 
@@ -342,15 +346,28 @@ end
 
 function Player:account()
     if self.shown_at then
-        self.play_time = self.play_time + time.to_s(time.now() - self.shown_at)
-        self.words = self.words + #self.chunk
+        local shown = time.to_s(time.now() - self.shown_at)
+        -- Words skipped by a swipe were not read: leave them out of the pace
+        if shown >= 0.5 * time.to_s(self.deadline - self.shown_at) then
+            self.play_time = self.play_time + shown
+            self.words = self.words + #self.chunk
+        end
         self.since_start = self.since_start + #self.chunk
         self.shown_at = nil
     end
 end
 
+-- A dialog (not a mere notification) popped up over us
+function Player:covered()
+    for w in UIManager:topdown_widgets_iter() do
+        if w == self then return false end
+        if not w.toast and not w.invisible then return true end
+    end
+end
+
 function Player:advance()
     if not self.playing then return end
+    if UIManager:getTopmostVisibleWidget() ~= self and self:covered() then return self:pause() end
     self:account()
     local last = self.chunk[#self.chunk]
     local nxt = self.source:next(last)
@@ -386,7 +403,10 @@ function Player:advance()
         else
             -- Old and new patch are refreshed separately: at a line change one
             -- common box would redraw two full lines for nothing.
-            self.step = { old = old }
+            -- Partial drawing is only safe if nothing else touched the screen: a
+            -- notification that is open, or has just closed, needs a full one.
+            local clean = UIManager:getTopmostVisibleWidget() == self and not UIManager._dirty[self]
+            self.step = clean and { old = old } or nil
             if focus then -- the width of the new words is known after painting
                 UIManager:setDirty(self, function()
                     return mode, Geom.boundingBox({ old[1], self.focus_rect or self:band() })
@@ -446,7 +466,7 @@ function Player:showBar()
         },
         {
             { text = T(_("Mode: %1"), MODE_NAMES[s.mode]), font_bold = false, callback = set(function() self:cycleMode() end) },
-            { text = T(_("Words: %1"), words), font_bold = false, callback = set(function() s.words = (s.words + 1) % 6 end) },
+            { text = T(_("Words: %1"), words), font_bold = false, callback = set(function() s.words = (s.words + 1) % 7 end) },
             { text = _("Close"), callback = function() self:onExit() end },
         },
     }
@@ -459,7 +479,7 @@ function Player:showBar()
         margin = 0, padding = 0,
         ButtonTable:new{ width = self.w - 2 * Size.border.window, buttons = buttons, show_parent = self },
     }
-    self[1] = self.bar
+    self[1] = nil -- takes taps once painted: until then its buttons have no position
     UIManager:setDirty(self, "ui")
 end
 
@@ -575,6 +595,7 @@ function Player:onPageBack()
 end
 
 function Player:onExit()
+    if self.closed then return true end
     if self.playing then
         UIManager:unschedule(self.tick)
         self:account()
@@ -595,6 +616,8 @@ function Player:onScreenResize() self:onExit() end
 function Player:onSetDimensions() self:onExit() end
 
 function Player:onCloseWidget()
+    if self.closed then return end
+    self.closed = true
     UIManager:unschedule(self.tick)
     self.playing = false
     PluginShare.pause_auto_suspend = false

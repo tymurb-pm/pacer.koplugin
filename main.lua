@@ -21,6 +21,8 @@ local DEFAULTS = {
     gentle = true,          -- start slower, full speed after 10 words
 }
 
+local RANGES = { wpm = { 50, 1000 }, words = { 0, 6 }, font_size = { 20, 90 }, frame_ms = { 100, 600 }, focus_frame_ms = { 80, 600 } }
+
 local Pacer = WidgetContainer:extend{
     name = "pacer",
     is_doc_only = true,
@@ -28,8 +30,15 @@ local Pacer = WidgetContainer:extend{
 
 function Pacer:init()
     self.settings = G_reader_settings:readSetting("pacer", {})
-    for k, v in pairs(DEFAULTS) do
-        if self.settings[k] == nil then self.settings[k] = v end
+    if type(self.settings) ~= "table" then
+        self.settings = {}
+        G_reader_settings:saveSetting("pacer", self.settings)
+    end
+    for k, v in pairs(DEFAULTS) do -- also repairs damaged settings
+        if type(self.settings[k]) ~= type(v) then self.settings[k] = v end
+    end
+    for k, range in pairs(RANGES) do
+        self.settings[k] = math.max(range[1], math.min(range[2], math.floor(self.settings[k])))
     end
     Dispatcher:registerAction("pacer_start", { category = "none", event = "PacerStart", title = _("Pacer: speed read"), reader = true })
     self.ui.menu:registerToMainMenu(self)
@@ -61,7 +70,7 @@ function Pacer:start(selection)
     local resumed = false
     if not tok then
         local mark = self.ui.doc_settings:readSetting("pacer_position")
-        tok = mark and source:fromBookmark(mark)
+        tok = mark and source:fromBookmark(mark, self.ui.doc_settings:readSetting("pacer_anchor"))
         resumed = tok and true or false
         tok = tok or source:first()
     end
@@ -76,6 +85,7 @@ function Pacer:start(selection)
         on_close = function(last)
             self.player = nil
             self.ui.doc_settings:saveSetting("pacer_position", source:bookmark(last))
+            self.ui.doc_settings:saveSetting("pacer_anchor", self.ui.rolling and self.ui.rolling.xpointer or nil)
         end,
     }
     UIManager:show(self.player)

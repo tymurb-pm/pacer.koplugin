@@ -68,7 +68,8 @@ Speed, mode, font, words per step and screen refresh are all in the Pacer menu.
 - **Faint words in Focus?** Raise **Focus: shortest step**. The screen gets more time per word, and words are grouped at a lower speed.
 - **Real pace is lower than the set speed** while **Pause at punctuation and long words** is on. The controls show your real pace.
 - **Faster is not always better.** Comprehension tends to drop as speed goes up. Start around 250 wpm and adjust.
-- **PDFs** need a text layer, and Reflow must be off.
+- **PDFs** need a text layer, and Reflow must be off. On pages stored sideways, only Focus works.
+- **Chinese and Japanese** are not supported: text without spaces is cut into long pieces.
 - **Abbreviations** are recognised in English and Ukrainian, but only the English ones have been tried in real reading.
 
 ## Credits
