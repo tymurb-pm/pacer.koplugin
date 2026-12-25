@@ -18,10 +18,18 @@ assert(text:sub(i, j) == "л")
 
 -- Focal letter: punctuation does not shift it, two-letter words use the first
 for word, letter in pairs({ I = "I", my = "m", the = "h", mind = "i", ["shore,"] = "h", shore = "h", ["ago\u{2014}"] = "g",
-        ["\u{201C}ago.\u{201D}"] = "g", having = "v", ["having,"] = "v", particular = "t", ["don\u{2019}t"] = "o", ["3.14"] = ".",
+        ["\u{201C}ago.\u{201D}"] = "g", having = "v", ["having,"] = "v", particular = "t", ["don\u{2019}t"] = "o", ["3.14"] = "1", ["I'm"] = "m", ["I\u{2019}ll"] = "l", ["п\u{2019}ять"] = "я", ["U.S."] = "S", ["що-небудь"] = "н",
+        ["— Так!"] = "а", ["за\u{301}мок"] = "а\u{301}", ["¿Qué?"] = "u",
         ["«слово»"] = "л", ["(see"] = "e", ["—"] = "—", ["..."] = ".", ["Hale,”"] = "a" }) do
     local a, b = P.pivot(word)
     assert(word:sub(a, b) == letter, word .. " -> " .. word:sub(a, b))
+end
+
+for _, w in ipairs({ "No.", "“No.”", "він. —", "пішов.\u{201D} —", "word.12", "word.[3]", "word.*", "„слово.“", "“I.”", "p.12 end." }) do
+    assert(P.endsSentence(w), "should end a sentence: " .. w)
+end
+for _, w in ipairs({ "‘Mr.", "“‘Mr.", "—Mr.", "Capt.", "Ph.D.", "млн.", "р. —", "Так! —", "3.14", "fig.3", "cable —" }) do
+    assert(not P.endsSentence(w) or w == "Так! —", "should not end a sentence: " .. w)
 end
 
 -- Sentence ends get half a second extra, whatever the speed

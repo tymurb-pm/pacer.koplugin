@@ -63,7 +63,11 @@ function Rolling:build(xp, lead)
         lead = lead:match("%s.*$") or ""
     end
     local tok = { xp = xp, para = lead:find("\n") ~= nil }
-    local prefix = lead:match("(%S*)$") or ""
+    -- Whatever opens the word: a quote or bracket, or at the start of a
+    -- paragraph also a spaced dialogue dash ("— Так!").
+    local opener = lead:match("\n([^\n]*)$")
+    local prefix = opener and opener:gsub("^%s+", "") or lead:match("(%S*)$") or ""
+    if #prefix > 12 then prefix = prefix:match("(%S*)$") end
     local cursor, body = xp, ""
     for _ = 1, 12 do -- crengine splits "don't" or "3.14": glue pieces back
         local word_end = self.doc:getNextVisibleWordEnd(cursor)
@@ -87,7 +91,7 @@ function Rolling:build(xp, lead)
             body = body .. core
             -- Spaced punctuation (French "mot !", " — ") belongs to this word
             -- unless it opens the next one.
-            local mid = trim(rest:match("^(.*%s)%S*$") or "")
+            local mid = trim(rest:match("^([^\n]*)\n") or rest:match("^(.*%s)%S*$") or "")
             if mid ~= "" and #mid <= 12 then body = body .. " " .. mid end
             tok.nxt_xp, tok.nxt_lead = nxt, rest
             break

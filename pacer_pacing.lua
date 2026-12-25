@@ -3,12 +3,14 @@ local Pacing = {}
 
 local ABBR = {}
 for w in ([[
-    mr mrs ms dr prof st vs etc e.g i.e no fig vol jr sr
+    mr mrs ms dr prof st vs etc e.g i.e fig vol jr sr
+    capt col gen lt sgt maj rev hon messrs mme inc ltd co pp cf al approx ph.d jan feb aug sept oct nov dec
     р м с п г в т д н е к о ч рр гг вв ст ім вул просп пл обл бул пров буд кв
     див напр рис табл стор стр розд гл кн ред проф акад доц канд тов гр св ін др
     т.зв тис тыс руб коп грн ул см ср укр рос англ нім лат грец
+    млн млрд хв чол сек арк пп оз т.ін
 ]]):gmatch("%S+") do ABBR[w] = true end
--- Left out because they are also everyday words that end sentences: им, пор, вид.
+-- Left out because they are also everyday words that end sentences: no, им, пор, вид, год.
 
 -- string.lower() only knows ASCII; this adds Cyrillic capitals.
 local function lower(s)
@@ -37,22 +39,40 @@ local function stripClosers(s)
     repeat
         prev = s
         s = s:gsub("[%s\"'%)%]]+$", ""):gsub("\u{201D}$", ""):gsub("\u{2019}$", ""):gsub("\u{BB}$", "")
+            :gsub("\u{201C}$", ""):gsub("\u{2018}$", "")
     until s == prev
     return s
 end
 
+-- "word.12", "word.[3]", "word.*": drop a footnote mark that follows punctuation
+local function stripNote(text)
+    local body = text:match("^(.-)%d+$") or text:match("^(.-)%[%d+%]$") or text:match("^(.-)%*+$")
+        or text:match("^(.-)\194[\178\179\185]$")
+    if body then
+        local bare = stripClosers(body)
+        if bare:find("[%a\128-\255][%a\128-\255][%a\128-\255][.,!?;:]$") or bare:find("\u{2026}$") then return body end
+    end
+    return text
+end
+
 function Pacing.endsSentence(text)
-    local s = stripClosers(text)
+    local s = text:gsub("%.([%s\"'\128-\255]-)%s*\226\128[\147\148]$", ".%1") -- "said. —"
+    s = stripClosers(stripNote(s))
     if s:find("[!?]$") or s:find("\u{2026}$") then return true end
     if not s:find("%.$") then return false end
     if s:find("%.%.$") then return true end
-    local word = s:gsub("%.$", ""):gsub("^[%(%[\"']+", ""):gsub("^\u{AB}", ""):gsub("^\u{201C}", ""):gsub("^\u{201E}", "")
+    local word, prev = s:gsub("%.$", "")
+    repeat
+        prev = word
+        word = word:gsub("^[%(%[\"'%s]+", ""):gsub("^\194\171", ""):gsub("^\226\128[\147\148\152\154\156\158]", "")
+    until word == prev
+    if word == "I" then return true end
     if ABBR[lower(word)] or isInitials(word) then return false end
     return true
 end
 
 function Pacing.endsClause(text)
-    local s = stripClosers(text)
+    local s = stripClosers(stripNote(text))
     return s:find("[,;:]$") ~= nil or s:find("\u{2014}$") ~= nil or s:find("\u{2013}$") ~= nil
 end
 
@@ -107,7 +127,7 @@ function Pacing.pivot(text)
     local first, last = 1, #text
     while first < last do
         local head = text:sub(first)
-        local skip = head:match("^\226[\128-\191][\128-\191]") or head:match("^\194[\171\187]") or head:match("^[%p%s]")
+        local skip = head:match("^\226[\128-\191][\128-\191]") or head:match("^\194[\160\161\171\187\191]") or head:match("^[%p%s]")
         if not skip then break end
         first = first + #skip
     end
@@ -116,20 +136,29 @@ function Pacing.pivot(text)
     if dash then last = dash - 1 end
     while last > first do
         local tail = text:sub(first, last)
-        local skip = tail:match("\226[\128-\191][\128-\191]$") or tail:match("\194[\171\187]$") or tail:match("[%p%s]$")
+        local skip = tail:match("\226[\128-\191][\128-\191]$") or tail:match("\194[\160\171\187]$") or tail:match("[%p%s]$")
         if not skip then break end
         last = last - #skip
     end
-    local n = Pacing.length(text:sub(first, last))
+    local n = Pacing.length((text:sub(first, last):gsub("\204[\128-\191]", ""))) -- stress marks are not letters
     local k = n <= 2 and 0 or n <= 5 and 1 or n <= 9 and 2 or n <= 13 and 3 or 4
     local i = first
     while k > 0 and i <= #text do
         i = i + 1
         while i <= #text and text:byte(i) >= 128 and text:byte(i) < 192 do i = i + 1 end
+        while text:find("^\204[\128-\191]", i) do i = i + 2 end
         k = k - 1
     end
     local j = i
     while j < #text and text:byte(j + 1) >= 128 and text:byte(j + 1) < 192 do j = j + 1 end
+    -- never highlight a mark inside the word ("I'm", "U.S.", "п’ять"): take the next character
+    while j < last and (text:find("^%p", i) or text:find("^\226\128", i) or text:find("^\204[\128-\191]", i)) do
+        i = j + 1
+        j = i
+        while j < #text and text:byte(j + 1) >= 128 and text:byte(j + 1) < 192 do j = j + 1 end
+    end
+    -- keep a stress mark or a separate breve with its letter
+    while text:find("^\204[\128-\191]", j + 1) do j = j + 2 end
     return i, j
 end
 
