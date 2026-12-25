@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in Pacer does not work
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: Kobo Libra 2
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: KOReader and Pacer versions
+      placeholder: KOReader v2026.07.1, Pacer 1.2.2
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Focus, Flow, Spotlight, Not sure]
+    validations:
+      required: true
+  - type: input
+    id: book
+    attributes:
+      label: Book format and language
+      placeholder: EPUB, English
+  - type: input
+    id: speed
+    attributes:
+      label: Speed (wpm)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: crash.log
+      description: Optional, from the koreader folder. It can contain book titles and file paths, so remove anything private first.
+      render: text

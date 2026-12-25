@@ -1,0 +1,183 @@
+local Dispatcher = require("dispatcher")
+local InfoMessage = require("ui/widget/infomessage")
+local UIManager = require("ui/uimanager")
+local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local _ = require("gettext")
+local T = require("ffi/util").template
+
+local DEFAULTS = {
+    mode = "focus",         -- focus | flow | spotlight
+    wpm = 250,
+    words = 0,              -- words per step, 0 = as many as the screen needs
+    refresh = "fast",       -- fast (DU) | a2
+    frame_ms = 280,         -- shortest step the screen is asked to draw (flow, spotlight)
+    focus_frame_ms = 150,   -- same for focus, which always uses the quicker A2 update
+    mono = true,            -- 1-bit moving words, matches the DU/A2 waveforms
+    flow_style = "invert",  -- invert | underline
+    font_size = 40,
+    font = "@fira",         -- @fira | @firamedium | @andika | @sans | @serif | @book | an installed font name
+    pivot = true,
+    smart = true,
+    gentle = true,          -- start slower, full speed after 10 words
+}
+
+local Pacer = WidgetContainer:extend{
+    name = "pacer",
+    is_doc_only = true,
+}
+
+function Pacer:init()
+    self.settings = G_reader_settings:readSetting("pacer", {})
+    for k, v in pairs(DEFAULTS) do
+        if self.settings[k] == nil then self.settings[k] = v end
+    end
+    Dispatcher:registerAction("pacer_start", { category = "none", event = "PacerStart", title = _("Pacer: speed read"), reader = true })
+    self.ui.menu:registerToMainMenu(self)
+    if self.ui.highlight then
+        self.ui.highlight:addToHighlightDialog("13_pacer", function(this)
+            return {
+                text = _("Speed read from here"),
+                callback = function()
+                    local sel = this.selected_text
+                    this:onClose()
+                    self:start(sel)
+                end,
+            }
+        end)
+    end
+end
+
+function Pacer:start(selection)
+    if self.player then return end
+    if self.ui.paging and self.ui.document.configurable.text_wrap == 1 then
+        UIManager:show(InfoMessage:new{ text = _("Pacer does not work with PDF reflow. Turn Reflow off for this document first.") })
+        return
+    end
+    local Source = require("pacer_source")
+    local Player = require("pacer_player")
+    local source = Source.new(self.ui)
+    local tok
+    if selection then tok = source:fromSelection(selection) end
+    local resumed = false
+    if not tok then
+        local mark = self.ui.doc_settings:readSetting("pacer_position")
+        tok = mark and source:fromBookmark(mark)
+        resumed = tok and true or false
+        tok = tok or source:first()
+    end
+    if not tok then
+        UIManager:show(InfoMessage:new{ text = _("No text found on this page. Scanned PDFs without a text layer are not supported.") })
+        return
+    end
+    self.player = Player:new{
+        ui = self.ui, source = source, settings = self.settings, token = tok,
+        rewind = resumed,
+        plugin_path = self.path,
+        on_close = function(last)
+            self.player = nil
+            self.ui.doc_settings:saveSetting("pacer_position", source:bookmark(last))
+        end,
+    }
+    UIManager:show(self.player)
+    self.player:play()
+end
+
+function Pacer:onPacerStart()
+    self:start()
+    return true
+end
+
+function Pacer:onCloseDocument()
+    if self.player then UIManager:close(self.player) end
+end
+
+function Pacer:addToMainMenu(menu_items)
+    local s = self.settings
+    local function radio(text, key, value, help)
+        return {
+            text = text, radio = true, help_text = help,
+            checked_func = function() return s[key] == value end,
+            callback = function() s[key] = value end,
+        }
+    end
+    local function toggle(text, key, help)
+        return {
+            text = text, help_text = help,
+            checked_func = function() return s[key] end,
+            callback = function() s[key] = not s[key] end,
+        }
+    end
+    local function spin(text, key, min, max, step, default)
+        return {
+            text_func = function() return T(text, s[key]) end,
+            keep_menu_open = true,
+            callback = function(menu)
+                local SpinWidget = require("ui/widget/spinwidget")
+                UIManager:show(SpinWidget:new{
+                    title_text = T(text, ""), value = s[key],
+                    value_min = min, value_max = max, value_step = step, default_value = default,
+                    callback = function(w)
+                        s[key] = w.value
+                        if menu then menu:updateItems() end
+                    end,
+                })
+            end,
+        }
+    end
+    menu_items.pacer = {
+        text = _("Pacer (speed reading)"),
+        sorting_hint = "tools",
+        sub_item_table = {
+            { text = _("Start reading"), callback = function() self:start() end, separator = true },
+            radio(_("Focus: words in one spot"), "mode", "focus"),
+            radio(_("Flow: highlight moves over the page"), "mode", "flow"),
+            { text = _("Spotlight: only current words visible"), radio = true, separator = true,
+              checked_func = function() return s.mode == "spotlight" end,
+              callback = function() s.mode = "spotlight" end },
+            spin(_("Speed: %1 wpm"), "wpm", 50, 1000, 5, DEFAULTS.wpm),
+            spin(_("Words per step (0 = auto): %1"), "words", 0, 6, 1, DEFAULTS.words),
+            spin(_("Focus font size: %1"), "font_size", 20, 90, 2, DEFAULTS.font_size),
+            {
+                text_func = function()
+                    local names = { ["@fira"] = "Fira Sans", ["@firamedium"] = "Fira Sans Medium", ["@andika"] = "Andika", ["@sans"] = "Noto Sans", ["@serif"] = "Noto Serif", ["@book"] = _("same as the book") }
+                    return T(_("Focus font: %1"), names[s.font] or s.font)
+                end,
+                sub_item_table_func = function()
+                    local items = {
+                        radio("Fira Sans", "font", "@fira", _("Clearest focal letter.")),
+                        radio("Fira Sans Medium", "font", "@firamedium", _("Thicker strokes, but the focal letter stands out less.")),
+                        radio("Andika", "font", "@andika", _("Similar letters are easier to tell apart.")),
+                        radio("Noto Sans", "font", "@sans"),
+                        radio("Noto Serif", "font", "@serif"),
+                        radio(_("Same as the book"), "font", "@book", _("EPUB only; PDFs fall back to Noto Sans.")),
+                    }
+                    items[#items].separator = true
+                    local ok, faces = pcall(function()
+                        return require("document/credocument"):engineInit().getFontFaces()
+                    end)
+                    for _i, name in ipairs(ok and faces or {}) do
+                        table.insert(items, radio(name, "font", name))
+                    end
+                    return items
+                end,
+            },
+            toggle(_("Focus: bold focal letter"), "pivot", _("The letter between the two guide lines.")),
+            { text = _("Flow: underline instead of black box"),
+              checked_func = function() return s.flow_style == "underline" end,
+              callback = function() s.flow_style = s.flow_style == "underline" and "invert" or "underline" end },
+            toggle(_("Pause at punctuation and long words"), "smart"),
+            toggle(_("Start gently"), "gentle", _("Begin slower and reach full speed over the first 10 words.")),
+            { text = _("Flow/Spotlight: faster updates (A2, more ghosting)"),
+              checked_func = function() return s.refresh == "a2" end,
+              callback = function()
+                  s.refresh = s.refresh == "a2" and "fast" or "a2"
+                  s.frame_ms = s.refresh == "a2" and 150 or DEFAULTS.frame_ms
+              end },
+            toggle(_("Crisp black/white words while moving"), "mono", _("Fast e-ink updates cannot draw grey. Turn off for smoother letters with more ghosting.")),
+            spin(_("Focus: shortest step: %1 ms"), "focus_frame_ms", 80, 600, 10, DEFAULTS.focus_frame_ms),
+            spin(_("Flow/Spotlight: shortest step: %1 ms"), "frame_ms", 100, 600, 10, DEFAULTS.frame_ms),
+        },
+    }
+end
+
+return Pacer
