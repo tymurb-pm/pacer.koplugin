@@ -3,7 +3,7 @@
 A proper Focus mode for your e-reader. Pacer shows your book one word at a time, always in the same spot, so your eyes stay still while the words come to you. This is known as RSVP reading. It's free, open source, and built for e-ink.
 
 <p align="center">
-  <img src="assets/focus-hero.gif" width="720" alt="Pacer Focus mode: RSVP speed reading in KOReader, one word at a time with a fixed focal letter, 300 wpm">
+  <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/focus-hero.gif"><img src="assets/focus-hero.png" width="720" alt="Pacer Focus mode: RSVP speed reading in KOReader, one word at a time with a fixed focal letter, 300 wpm"></picture>
 </p>
 
 ## What makes Focus mode work
@@ -22,14 +22,18 @@ Switch modes while paused, without losing your place.
 
 | Focus | Flow | Spotlight |
 | :---: | :---: | :---: |
-| ![Focus mode: one word at a time in KOReader with a bold focal letter](assets/focus.gif) | ![Flow mode: a highlight moves over the book page in KOReader at 300 wpm](assets/flow.gif) | ![Spotlight mode: only the current words are visible on the page](assets/spotlight.gif) |
+| <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/focus.gif"><img src="assets/focus.png" alt="Focus mode: one word at a time in KOReader with a bold focal letter"></picture> | <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/flow.gif"><img src="assets/flow.png" alt="Flow mode: a highlight moves over the book page in KOReader at 300 wpm"></picture> | <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/spotlight.gif"><img src="assets/spotlight.png" alt="Spotlight mode: only the current words are visible on the page"></picture> |
 | One word at a time, always in the same spot | A highlight moves over the normal page | Only the current words show, in their place on the page |
 
 <sub>All at 300 wpm, recorded in KOReader on a computer at Kobo Libra 2 resolution. A real e-ink screen shows some ghosting. Text: <i>Moby-Dick</i>, public domain.</sub>
 
-> **Tested only on a Kobo Libra 2, with English books**, on KOReader v2026.07.1. Other devices, languages and KOReader versions may work but have not been tried. [Tell me how it runs on yours](../../issues).
+**Tested only on a Kobo Libra 2, with English books**, on KOReader v2026.07.1. Other devices, languages and KOReader versions may work but have not been tried. [Tell me how it runs on yours](../../issues).
 
 ## Install
+
+**On the device, with [Storefront](https://github.com/ultimatejimmy/storefront.koplugin):** find **Pacer** and tap **Install**. Updates appear there too.
+
+**By hand:**
 
 1. Download `pacer.koplugin.zip` from [Releases](../../releases/latest), not from the green **Code** button.
 2. Unzip it and copy the `pacer.koplugin` folder into KOReader's `plugins` folder:
@@ -66,7 +70,7 @@ Speed, mode, font, words per step and screen quality (sharper, balanced or faste
 
 ## Narration (beta)
 
-A separate beta reads the book aloud and shows each word in the Focus spot as it is spoken. It needs the free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and, on devices without a speaker, Bluetooth headphones. Get it from the [narration beta release](../../releases/tag/narration-beta).
+A separate beta reads the book aloud and shows each word in the Focus spot as it is spoken. It needs the free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and, on devices without a speaker, Bluetooth headphones. Get it from the [narration beta release](../../releases/tag/v1.3.0-beta1).
 
 ## Limits
 
