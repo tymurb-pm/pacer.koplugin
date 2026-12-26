@@ -68,7 +68,13 @@ Speed, mode, font, words per step and screen quality (sharper, balanced or faste
 
 <br clear="right">
 
-## Narration (beta)
+## Narration from your phone
+
+With the free plugin [Tandem](https://github.com/tymurb-pm/tandem.koplugin), your phone reads the book aloud and Pacer shows each word as it is spoken. It uses the phone's own text-to-speech voices, so the e-reader needs no speaker or headphones, and there is no app to install on the phone.
+
+Install Tandem next to Pacer, scan its QR code with the phone and tap **Pacer with voice**. Tandem is an early release and has not been confirmed on a real e-reader and phone yet.
+
+## Narration on the e-reader (beta)
 
 A separate beta reads the book aloud and shows each word in the Focus spot as it is spoken. It needs the free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and, on devices without a speaker, Bluetooth headphones. Get it from the [narration beta release](../../releases/tag/v1.3.0-beta1).
 
