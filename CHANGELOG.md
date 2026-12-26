@@ -1,6 +1,6 @@
 # Changelog
 
-## Narration beta
+## 1.3.0-beta1 (narration beta)
 
 - New, experimental: **Listen** on the pause panel reads the book aloud from the word you tapped and shows each word in the Focus spot as it is spoken. It uses the separate free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and needs Bluetooth headphones or a speaker on devices without their own.
 - Kobo: Pacer turns Bluetooth on and reconnects your headphones when you start listening, and turns it off when you close the book or the device sleeps. On the Kobo Libra 2 it also starts the Bluetooth chip, which the narration plugin does not do by itself.

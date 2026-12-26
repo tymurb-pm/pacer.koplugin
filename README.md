@@ -1,11 +1,11 @@
 # Pacer: speed reading plugin for KOReader
 
-> **This is the narration beta.** For the regular version, see the [main page](../../tree/main).
+**This is the narration beta.** For the regular version, see the [main page](../../tree/main).
 
 A proper Focus mode for your e-reader. Pacer shows your book one word at a time, always in the same spot, so your eyes stay still while the words come to you. This is known as RSVP reading. It's free, open source, and built for e-ink.
 
 <p align="center">
-  <img src="assets/focus-hero.gif" width="720" alt="Pacer Focus mode: RSVP speed reading in KOReader, one word at a time with a fixed focal letter, 300 wpm">
+  <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/focus-hero.gif"><img src="assets/focus-hero.png" width="720" alt="Pacer Focus mode: RSVP speed reading in KOReader, one word at a time with a fixed focal letter, 300 wpm"></picture>
 </p>
 
 ## What makes Focus mode work
@@ -24,16 +24,20 @@ Switch modes while paused, without losing your place.
 
 | Focus | Flow | Spotlight |
 | :---: | :---: | :---: |
-| ![Focus mode: one word at a time in KOReader with a bold focal letter](assets/focus.gif) | ![Flow mode: a highlight moves over the book page in KOReader at 300 wpm](assets/flow.gif) | ![Spotlight mode: only the current words are visible on the page](assets/spotlight.gif) |
+| <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/focus.gif"><img src="assets/focus.png" alt="Focus mode: one word at a time in KOReader with a bold focal letter"></picture> | <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/flow.gif"><img src="assets/flow.png" alt="Flow mode: a highlight moves over the book page in KOReader at 300 wpm"></picture> | <picture><source srcset="https://raw.githubusercontent.com/tymurb-pm/pacer.koplugin/main/assets/spotlight.gif"><img src="assets/spotlight.png" alt="Spotlight mode: only the current words are visible on the page"></picture> |
 | One word at a time, always in the same spot | A highlight moves over the normal page | Only the current words show, in their place on the page |
 
 <sub>All at 300 wpm, recorded in KOReader on a computer at Kobo Libra 2 resolution. A real e-ink screen shows some ghosting. Text: <i>Moby-Dick</i>, public domain.</sub>
 
-> **Tested only on a Kobo Libra 2, with English books**, on KOReader v2026.07.1. Other devices, languages and KOReader versions may work but have not been tried. [Tell me how it runs on yours](../../issues).
+**Tested only on a Kobo Libra 2, with English books**, on KOReader v2026.07.1. Other devices, languages and KOReader versions may work but have not been tried. [Tell me how it runs on yours](../../issues).
 
 ## Install
 
-1. Download `pacer.koplugin.zip` from the [narration beta release](../../releases/tag/narration-beta), not from the green **Code** button.
+**On the device, with [Storefront](https://github.com/ultimatejimmy/storefront.koplugin):** find **Pacer**, open **Versions**, turn on **Allow pre-release updates** and install **1.3.0-beta1**.
+
+**By hand:**
+
+1. Download `pacer.koplugin.zip` from the [narration beta release](../../releases/tag/v1.3.0-beta1), not from the green **Code** button.
 2. Unzip it and copy the `pacer.koplugin` folder into KOReader's `plugins` folder:
 
    | Device | Folder |
@@ -69,7 +73,7 @@ Speed, mode, font, words per step and screen quality (sharper, balanced or faste
 Pacer can show each word in the Focus spot while a voice reads the book aloud, offline.
 
 1. Install [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) next to Pacer. Use the zip from its Releases page (about 120 MB), then restart KOReader.
-2. Open Pacer in a book, tap the word to start from and choose **Listen**. The first time, pick your Bluetooth headphones, then choose **Listen** again.
+2. Open Pacer in a book, tap the word to start from and choose **Listen**. For Bluetooth headphones, connect them once beforehand: in the Pacer menu, open **Voice and headphones > Bluetooth settings**, turn Bluetooth on, scan, then tap your headphones in the list.
 
 Tap to pause and see the controls. Swipe up or down for voice speed, left or right for sentences. The voice and the headphones are set under **Voice and headphones** in the Pacer menu.
 
