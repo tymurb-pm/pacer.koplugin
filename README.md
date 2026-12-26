@@ -1,5 +1,7 @@
 # Pacer: speed reading plugin for KOReader
 
+> **This is the narration beta.** For the regular version, see the [main page](../../tree/main).
+
 A proper Focus mode for your e-reader. Pacer shows your book one word at a time, always in the same spot, so your eyes stay still while the words come to you. This is known as RSVP reading. It's free, open source, and built for e-ink.
 
 <p align="center">
@@ -31,7 +33,7 @@ Switch modes while paused, without losing your place.
 
 ## Install
 
-1. Download `pacer.koplugin.zip` from [Releases](../../releases/latest), not from the green **Code** button.
+1. Download `pacer.koplugin.zip` from the [narration beta release](../../releases/tag/narration-beta), not from the green **Code** button.
 2. Unzip it and copy the `pacer.koplugin` folder into KOReader's `plugins` folder:
 
    | Device | Folder |
@@ -60,13 +62,22 @@ While paused, tap a word to continue from exactly there. Otherwise reading resum
 
 Speed, mode, font, words per step and screen quality (sharper, balanced or faster) are all in the Pacer menu. While paused, the device goes to sleep as usual; while reading, it stays awake.
 
-**Using ZenOS?** It hides other plugins by default. Open a book, then add a Launcher button: **Action > Reader > Pacer: speed read**.
-
 <br clear="right">
 
-## Narration (beta)
+## Listen while you read (experimental)
 
-A separate beta reads the book aloud and shows each word in the Focus spot as it is spoken. It needs the free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and, on devices without a speaker, Bluetooth headphones. Get it from the [narration beta release](../../releases/tag/narration-beta).
+Pacer can show each word in the Focus spot while a voice reads the book aloud, offline.
+
+1. Install [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) next to Pacer. Use the zip from its Releases page (about 120 MB), then restart KOReader.
+2. Open Pacer in a book, tap the word to start from and choose **Listen**. The first time, pick your Bluetooth headphones, then choose **Listen** again.
+
+Tap to pause and see the controls. Swipe up or down for voice speed, left or right for sentences. The voice and the headphones are set under **Voice and headphones** in the Pacer menu.
+
+Voice and Bluetooth audio come from that plugin, made by stradichenko, not from Pacer. **This has not been confirmed on a real device yet**, so reports are welcome.
+
+## Zen OS
+
+[Zen OS](https://github.com/xZenLabs/zen-os) hides the menus of other plugins, so Pacer adds **Speed read** and **Pacer settings** to its Launcher. Speed read needs an open book. To see Pacer when you select a word, turn on **Zen OS: show Pacer when a word is selected** in the Pacer settings.
 
 ## Limits
 

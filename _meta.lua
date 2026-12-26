@@ -5,5 +5,5 @@ return {
     name = "pacer",
     fullname = _("Pacer"),
     description = _("Paced speed reading: Focus (words in one spot), Flow (moving highlight) and Spotlight (only the current words visible)."),
-    version = "1.2.5",
+    version = "1.2.5-narration-beta",
 }

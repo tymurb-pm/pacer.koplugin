@@ -38,6 +38,7 @@ local Player = InputContainer:extend{
     ui = nil, source = nil, settings = nil,
     token = nil, -- first word of the current chunk
     on_close = nil,
+    on_listen = nil, -- set when a narrator is installed
     rewind = false, -- start from the beginning of the sentence
 }
 
@@ -504,9 +505,16 @@ function Player:showBar()
             { text = _("Close"), callback = function() self:onExit() end },
         },
     }
+    if self.on_listen then
+        table.insert(buttons[3], 3, { text = _("Listen"), callback = function() self:onExit(); self.on_listen() end })
+    end
     if title then
         table.insert(buttons, 1, { { id = "pace", text = title, enabled = false, font_bold = false } })
     end
+    self:mountBar(buttons)
+end
+
+function Player:mountBar(buttons)
     local rows = ButtonTable:new{ width = self.w - 2 * Size.border.window, buttons = buttons, show_parent = self }
     -- The main action is white on black; the pace is information, not a disabled button
     local main, pace = rows.button_by_id.read, rows.button_by_id.pace

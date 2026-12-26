@@ -4,6 +4,7 @@ local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 local T = require("ffi/util").template
+local Zen = require("pacer_zen")
 
 local DEFAULTS = {
     mode = "focus",         -- focus | flow | spotlight
@@ -49,6 +50,12 @@ function Pacer:init()
         self.settings[k] = math.max(range[1], math.min(range[2], math.floor(self.settings[k])))
     end
     Dispatcher:registerAction("pacer_start", { category = "none", event = "PacerStart", title = _("Pacer: speed read"), reader = true })
+    Dispatcher:registerAction("pacer_listen", { category = "none", event = "PacerListen", title = _("Pacer: listen"), reader = true })
+    -- Once every plugin is loaded
+    UIManager:nextTick(function()
+        if self.ui.audiobook then require("pacer_listen").fixBluetooth(self.ui.audiobook) end
+        Zen.addButtons()
+    end)
     if not self.ui.document then return end
     self.ui.menu:registerToMainMenu(self)
     if self.ui.highlight then
@@ -67,13 +74,35 @@ end
 
 function Pacer:start(selection)
     if self.player or not self.ui.document then return end
+    local source, tok, resumed = self:place(selection)
+    if not tok then return end
+    self.player = require("pacer_player"):new{
+        ui = self.ui, source = source, settings = self.settings, token = tok,
+        rewind = resumed,
+        plugin_path = self.path,
+        on_listen = self:narrator() and function() self:listen() end or nil,
+        on_close = function(last)
+            self.player = nil
+            self:remember(source, last)
+        end,
+    }
+    UIManager:show(self.player)
+    -- A selected word is the place to start; otherwise let the reader choose it
+    if selection then self.player:play() else self.player:showBar() end
+end
+
+function Pacer:remember(source, tok)
+    self.ui.doc_settings:saveSetting("pacer_position", source:bookmark(tok))
+    self.ui.doc_settings:saveSetting("pacer_anchor", self.ui.rolling and self.ui.rolling.xpointer or nil)
+end
+
+-- Where to begin: the selection, where Pacer last was, or the top of the page
+function Pacer:place(selection)
     if self.ui.paging and self.ui.document.configurable.text_wrap == 1 then
         UIManager:show(InfoMessage:new{ text = _("Pacer does not work with PDF reflow. Turn Reflow off for this document first.") })
         return
     end
-    local Source = require("pacer_source")
-    local Player = require("pacer_player")
-    local source = Source.new(self.ui)
+    local source = require("pacer_source").new(self.ui)
     local tok
     if selection then tok = source:fromSelection(selection) end
     local resumed = false
@@ -87,19 +116,51 @@ function Pacer:start(selection)
         UIManager:show(InfoMessage:new{ text = _("No text found on this page. Scanned PDFs without a text layer are not supported.") })
         return
     end
-    self.player = Player:new{
-        ui = self.ui, source = source, settings = self.settings, token = tok,
-        rewind = resumed,
-        plugin_path = self.path,
-        on_close = function(last)
-            self.player = nil
-            self.ui.doc_settings:saveSetting("pacer_position", source:bookmark(last))
-            self.ui.doc_settings:saveSetting("pacer_anchor", self.ui.rolling and self.ui.rolling.xpointer or nil)
-        end,
-    }
-    UIManager:show(self.player)
-    -- A selected word is the place to start; otherwise let the reader choose it
-    if selection then self.player:play() else self.player:showBar() end
+    return source, tok, resumed
+end
+
+function Pacer:narrator()
+    return self.ui.audiobook and require("pacer_listen").narrator(self.ui)
+end
+
+function Pacer:listen()
+    if self.player or not self.ui.document then return end
+    local audio = self:narrator()
+    if not audio then
+        UIManager:show(InfoMessage:new{ text = _("Listening needs the free plugin Audiobook Read-Along:\n\ngithub.com/stradichenko/audiobook.koplugin\n\nInstall it next to Pacer and restart KOReader.") })
+        return
+    end
+    local Listen = require("pacer_listen")
+    Listen.connect(audio, function()
+        if self.player or not self.ui.document then return end
+        local source, tok = self:place()
+        if not tok then return end
+        Listen.speak(audio, tok, function(word)
+            local view
+            view = Listen:new{
+                ui = self.ui, source = source, settings = self.settings, token = word,
+                plugin_path = self.path, audio = audio,
+                on_read = function() self:start() end,
+                on_close = function(last)
+                    self.player = nil
+                    local at = Listen.locate(require("pacer_source").new(self.ui), view.heard, last)
+                    if at then self:remember(source, at) end
+                end,
+            }
+            self.player = view
+            UIManager:show(view, "ui")
+            return view
+        end)
+    end)
+end
+
+function Pacer:onPacerListen()
+    self:listen()
+    return true
+end
+
+function Pacer:onSuspend()
+    if self.ui.audiobook then require("pacer_listen").bluetoothOff(self.ui.audiobook) end
 end
 
 function Pacer:onPacerStart()
@@ -109,6 +170,7 @@ end
 
 function Pacer:onCloseDocument()
     if self.player then UIManager:close(self.player) end
+    self:onSuspend() -- Bluetooth off
 end
 
 function Pacer:addToMainMenu(menu_items)
@@ -162,7 +224,18 @@ function Pacer:addToMainMenu(menu_items)
         text = _("Pacer (speed reading)"),
         sorting_hint = "tools",
         sub_item_table = {
-            { text = _("Start reading"), callback = function() self:start() end, separator = true },
+            { text = _("Start reading"), callback = function() self:start() end },
+            { text = _("Listen"), callback = function() self:listen() end },
+            {
+                text = _("Voice and headphones"),
+                enabled_func = function() return self.ui.audiobook ~= nil end,
+                separator = true,
+                sub_item_table_func = function()
+                    local items = {}
+                    self.ui.audiobook:addToMainMenu(items)
+                    return items.audiobook.sub_item_table
+                end,
+            },
             radio(_("Focus: words in one spot"), "mode", "focus"),
             radio(_("Flow: highlight moves over the page"), "mode", "flow"),
             { text = _("Spotlight: only current words visible"), radio = true, separator = true,
@@ -220,6 +293,14 @@ function Pacer:addToMainMenu(menu_items)
             },
         },
     }
+    if Zen.plugin() then
+        table.insert(menu_items.pacer.sub_item_table, {
+            text = _("Zen OS: show Pacer when a word is selected"),
+            help_text = _("Turns on Zen OS's \"Show other items\", so buttons of other plugins appear there too."),
+            checked_func = function() return Zen.wordMenu() end,
+            callback = function() Zen.wordMenu(not Zen.wordMenu()) end,
+        })
+    end
 end
 
 return Pacer
