@@ -61,7 +61,6 @@ function Player:init()
         self.key_events.PageBack = { { g.PgBack } }
         self.key_events.Exit = { { g.Back } }
     end
-    PluginShare.pause_auto_suspend = true
     UIManager:preventStandby()
     self:setChunk(self.token)
     self:grabPage()
@@ -176,6 +175,34 @@ end
 function Player:band()
     local h = Screen:scaleBySize(self.settings.font_size * 2)
     return Geom:new{ x = 0, y = math.floor(self.h * 0.42 - h / 2), w = self.w, h = h }
+end
+
+-- Focus shows how far the chapter is on a line at the bottom. It only changes
+-- together with a refresh that happens anyway, so it never flashes by itself.
+function Player:updateProgress()
+    local ok, part = pcall(function()
+        local page, toc = self.ui:getCurrentPage(), self.ui.toc
+        local first = toc:isChapterStart(page) and page or toc:getPreviousChapter(page) or 1
+        local after = toc:getNextChapter(page) or self.ui.document:getPageCount() + 1
+        return (page - first + 1) / (after - first)
+    end)
+    part = ok and math.max(0, math.min(1, part)) or nil
+    local changed = part ~= self.progress
+    self.progress = part
+    return changed
+end
+
+function Player:progressRect()
+    local margin, h = Screen:scaleBySize(16), Screen:scaleBySize(4)
+    return Geom:new{ x = margin, y = self.h - margin - h, w = self.w - 2 * margin, h = h }
+end
+
+function Player:paintProgress(bb, x, y)
+    if not self.progress then return end
+    local r = self:progressRect()
+    local thin = Screen:scaleBySize(1)
+    bb:paintRect(x + r.x, y + r.y + r.h - thin, r.w, thin, Blitbuffer.COLOR_BLACK)
+    bb:paintRect(x + r.x, y + r.y, math.floor(r.w * self.progress), r.h, Blitbuffer.COLOR_BLACK)
 end
 
 -- The guide lines never move: the focal letter is always placed between them.
@@ -294,6 +321,7 @@ function Player:paintTo(bb, x, y)
     if self.playing and self.settings.mode == "focus" then
         bb:paintRect(x, y, self.w, self.h, Blitbuffer.COLOR_WHITE)
         self:paintFocus(bb, x, y)
+        self:paintProgress(bb, x, y)
         return
     end
     self:refreshPageCopy()
@@ -324,6 +352,7 @@ function Player:play()
     self.bar, self[1] = nil, nil
     self.frames_since_clean = 0
     if self:syncPage() then self:setChunk(self.token) end
+    self:updateProgress()
     UIManager:setDirty(self, "partial")
     -- A moment to find the first word
     self:schedule(self:duration() + 0.7)
@@ -335,6 +364,8 @@ function Player:duration()
 end
 
 function Player:schedule(seconds)
+    -- Renewed at every step: going to sleep makes the Autoturn plugin clear it
+    PluginShare.pause_auto_suspend = true
     self.shown_at = time.now()
     self.deadline = self.shown_at + time.s(seconds)
     -- Fetch the next word now, while the reader is looking at this one
@@ -400,6 +431,7 @@ function Player:advance()
             UIManager:setDirty(self, mode, self.settings.mode == "spotlight" and self.dimen
                 or focus and self:band()
                 or Geom.boundingBox(self:joined(old, new)) or self.dimen)
+            if focus and self:updateProgress() then UIManager:setDirty(self, mode, self:progressRect()) end
         else
             -- Old and new patch are refreshed separately: at a line change one
             -- common box would redraw two full lines for nothing.
@@ -432,6 +464,7 @@ function Player:pause()
     UIManager:unschedule(self.tick)
     self:account()
     self.playing = false
+    PluginShare.pause_auto_suspend = false -- a paused reader may fall asleep
     self.rewind = true
     self:showBar()
 end
@@ -448,16 +481,17 @@ function Player:showBar()
             self:showBar()
         end
     end
-    local title
+    local title = _("Tap a word to start there")
     if self.play_time > 5 then
         title = T(_("Real pace so far: %1 wpm"), math.floor(self.words * 60 / self.play_time + 0.5))
     end
+    local tall = Screen:scaleBySize(44)
     local words = s.words > 0 and tostring(s.words) or T(_("auto (%1)"), self:chunkSize())
     local buttons = {
         {
-            { text = "\u{25C1} " .. _("Sentence"), callback = function() self:jumpSentence(-1) end },
-            { text = _("Read"), callback = function() self:play() end },
-            { text = _("Sentence") .. " \u{25B7}", callback = function() self:jumpSentence(1) end },
+            { text = "\u{25C1} " .. _("Sentence"), height = tall, callback = function() self:jumpSentence(-1) end },
+            { id = "read", text = _("Read"), font_size = 26, height = tall, callback = function() self:play() end },
+            { text = _("Sentence") .. " \u{25B7}", height = tall, callback = function() self:jumpSentence(1) end },
         },
         {
             { text = "\u{2212}25", callback = set(function() self:changeWpm(-25) end) },
@@ -471,13 +505,18 @@ function Player:showBar()
         },
     }
     if title then
-        table.insert(buttons, 1, { { text = title, enabled = false, font_bold = false } })
+        table.insert(buttons, 1, { { id = "pace", text = title, enabled = false, font_bold = false } })
     end
+    local rows = ButtonTable:new{ width = self.w - 2 * Size.border.window, buttons = buttons, show_parent = self }
+    -- The main action is white on black; the pace is information, not a disabled button
+    local main, pace = rows.button_by_id.read, rows.button_by_id.pace
+    if main then main.frame.invert = true end
+    if pace then pace.label_widget.fgcolor = Blitbuffer.COLOR_BLACK end
     self.bar = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,
         bordersize = Size.border.window,
         margin = 0, padding = 0,
-        ButtonTable:new{ width = self.w - 2 * Size.border.window, buttons = buttons, show_parent = self },
+        rows,
     }
     self[1] = nil -- takes taps once painted: until then its buttons have no position
     UIManager:setDirty(self, "ui")
@@ -540,6 +579,7 @@ function Player:jumpSentence(dir)
         self:account()
         self:setChunk(tok)
         if self:syncPage() then self:setChunk(tok) end
+        self:updateProgress()
         UIManager:setDirty(self, "ui")
         self:schedule(self:duration() + 0.5)
     else

@@ -12,7 +12,8 @@ A proper Focus mode for your e-reader. Pacer shows your book one word at a time,
 - **One word at a time up to about 420 wpm.** Focus uses the fastest e-ink update. Above that speed, it groups words so the screen can keep up.
 - **Crisp on e-ink.** Words are drawn in pure black and white in a clear font, and ghosting is wiped at the ends of sentences.
 - **Natural rhythm.** Long words get more time, and every sentence is followed by a half-second pause to take it in.
-- **Easy to stop and restart.** Tap to pause and see your place on the real page. Resuming goes back to the start of the sentence and builds up speed over 10 words.
+- **You see how far you are.** A thin line at the bottom fills up as the chapter goes by, without extra flashing.
+- **Easy to stop and restart.** Tap to pause and see your place on the real page. Before you start, tap any word to begin there. Resuming goes back to the start of the sentence and builds up speed over 10 words.
 - **Your own books, in the reader you already use.** EPUB and PDF. No account, no internet connection.
 
 ## Two more modes
@@ -44,7 +45,7 @@ Switch modes while paused, without losing your place.
 
 ## Use
 
-Open a book, then choose **Tools > Pacer (speed reading) > Start reading**. You can also select a word and choose **Speed read from here**, or assign the action **Pacer: speed read** to a gesture.
+Open a book, then choose **Tools > Pacer (speed reading) > Start reading**. Tap a word to choose where to start, then **Read**. You can also select a word and choose **Speed read from here** to start at once, or assign the action **Pacer: speed read** to a gesture.
 
 <img src="assets/controls.png" width="320" align="right" alt="Pacer speed reading controls in KOReader: sentence back and forward, words per minute, mode and words per step">
 
@@ -57,15 +58,19 @@ Open a book, then choose **Tools > Pacer (speed reading) > Start reading**. You 
 
 While paused, tap a word to continue from exactly there. Otherwise reading resumes from the start of the sentence.
 
-Speed, mode, font, words per step and screen refresh are all in the Pacer menu.
+Speed, mode, font, words per step and screen quality (sharper, balanced or faster) are all in the Pacer menu. While paused, the device goes to sleep as usual; while reading, it stays awake.
 
-**Using ZenOS?** It hides other plugins by default. Add **Pacer: speed read** as a Launcher button.
+**Using ZenOS?** It hides other plugins by default. Open a book, then add a Launcher button: **Action > Reader > Pacer: speed read**.
 
 <br clear="right">
 
+## Narration (beta)
+
+A separate beta reads the book aloud and shows each word in the Focus spot as it is spoken. It needs the free plugin [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) and, on devices without a speaker, Bluetooth headphones. Get it from the [narration beta release](../../releases/tag/narration-beta).
+
 ## Limits
 
-- **Faint words in Focus?** Raise **Focus: shortest step**. The screen gets more time per word, and words are grouped at a lower speed.
+- **Faint words in Focus?** Choose **Screen: sharper** in the Pacer menu. The screen gets more time per word, and words are grouped at a lower speed. **Screen: faster** does the opposite.
 - **Real pace is lower than the set speed** while **Pause at punctuation and long words** is on. The controls show your real pace.
 - **Faster is not always better.** Comprehension tends to drop as speed goes up. Start around 250 wpm and adjust.
 - **PDFs** need a text layer, and Reflow must be off. On pages stored sideways, only Focus works.
@@ -80,6 +85,7 @@ Pacer's code is its own, but the ideas have a history. Thank you to:
 - [FastReader](https://github.com/karpushchenko/fastreader.koplugin) by Ivan Karpushchenko, which brought RSVP reading to KOReader first, and [its e-ink fork](https://github.com/PanBartosz/koreader-rsvp-plugin) by PanBartosz. Both are worth a look.
 - [Spreeder for KOReader](https://github.com/kwyta/Spreeder-Koreader) by kwyta, another take on speed reading modes for e-ink.
 - The [KOReader](https://github.com/koreader/koreader) team, whose reader, plugin system and e-ink work make this possible.
+- [Audiobook Read-Along](https://github.com/stradichenko/audiobook.koplugin) by stradichenko, the plugin that provides the voice, Bluetooth audio and page turning for listening. It is a separate project with its own licence and updates; Pacer only links to it.
 - Fonts: [Fira Sans](https://github.com/mozilla/Fira), © The Mozilla Foundation and Telefonica S.A., and [Andika](https://software.sil.org/andika/), © SIL International.
 
 ## Contributing

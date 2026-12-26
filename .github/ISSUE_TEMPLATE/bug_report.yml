@@ -13,7 +13,7 @@ body:
     id: versions
     attributes:
       label: KOReader and Pacer versions
-      placeholder: KOReader v2026.07.1, Pacer 1.2.3
+      placeholder: KOReader v2026.07.1, Pacer 1.2.5
     validations:
       required: true
   - type: dropdown

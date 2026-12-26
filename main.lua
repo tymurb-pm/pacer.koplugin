@@ -21,11 +21,19 @@ local DEFAULTS = {
     gentle = true,          -- start slower, full speed after 10 words
 }
 
+-- What the reader picks; "Advanced" changes the same settings one by one
+local SCREEN = {
+    sharper = { focus_frame_ms = 200, frame_ms = 350, refresh = "fast", mono = true },
+    balanced = { focus_frame_ms = DEFAULTS.focus_frame_ms, frame_ms = DEFAULTS.frame_ms, refresh = DEFAULTS.refresh, mono = DEFAULTS.mono },
+    faster = { focus_frame_ms = 120, frame_ms = 150, refresh = "a2", mono = true },
+}
+
 local RANGES = { wpm = { 50, 1000 }, words = { 0, 6 }, font_size = { 20, 90 }, frame_ms = { 100, 600 }, focus_frame_ms = { 80, 600 } }
 
 local Pacer = WidgetContainer:extend{
     name = "pacer",
-    is_doc_only = true,
+    -- Also loaded in the library, only so the action can be assigned from there
+    is_doc_only = false,
 }
 
 function Pacer:init()
@@ -41,6 +49,7 @@ function Pacer:init()
         self.settings[k] = math.max(range[1], math.min(range[2], math.floor(self.settings[k])))
     end
     Dispatcher:registerAction("pacer_start", { category = "none", event = "PacerStart", title = _("Pacer: speed read"), reader = true })
+    if not self.ui.document then return end
     self.ui.menu:registerToMainMenu(self)
     if self.ui.highlight then
         self.ui.highlight:addToHighlightDialog("13_pacer", function(this)
@@ -57,7 +66,7 @@ function Pacer:init()
 end
 
 function Pacer:start(selection)
-    if self.player then return end
+    if self.player or not self.ui.document then return end
     if self.ui.paging and self.ui.document.configurable.text_wrap == 1 then
         UIManager:show(InfoMessage:new{ text = _("Pacer does not work with PDF reflow. Turn Reflow off for this document first.") })
         return
@@ -89,7 +98,8 @@ function Pacer:start(selection)
         end,
     }
     UIManager:show(self.player)
-    self.player:play()
+    -- A selected word is the place to start; otherwise let the reader choose it
+    if selection then self.player:play() else self.player:showBar() end
 end
 
 function Pacer:onPacerStart()
@@ -131,6 +141,20 @@ function Pacer:addToMainMenu(menu_items)
                         if menu then menu:updateItems() end
                     end,
                 })
+            end,
+        }
+    end
+    local function screen(text, name, help)
+        return {
+            text = text, radio = true, help_text = help,
+            checked_func = function()
+                for k, v in pairs(SCREEN[name]) do
+                    if s[k] ~= v then return false end
+                end
+                return true
+            end,
+            callback = function()
+                for k, v in pairs(SCREEN[name]) do s[k] = v end
             end,
         }
     end
@@ -177,15 +201,23 @@ function Pacer:addToMainMenu(menu_items)
               callback = function() s.flow_style = s.flow_style == "underline" and "invert" or "underline" end },
             toggle(_("Pause at punctuation and long words"), "smart"),
             toggle(_("Start gently"), "gentle", _("Begin slower and reach full speed over the first 10 words.")),
-            { text = _("Flow/Spotlight: faster updates (A2, more ghosting)"),
-              checked_func = function() return s.refresh == "a2" end,
-              callback = function()
-                  s.refresh = s.refresh == "a2" and "fast" or "a2"
-                  s.frame_ms = s.refresh == "a2" and 150 or DEFAULTS.frame_ms
-              end },
-            toggle(_("Crisp black/white words while moving"), "mono", _("Fast e-ink updates cannot draw grey. Turn off for smoother letters with more ghosting.")),
-            spin(_("Focus: shortest step: %1 ms"), "focus_frame_ms", 80, 600, 10, DEFAULTS.focus_frame_ms),
-            spin(_("Flow/Spotlight: shortest step: %1 ms"), "frame_ms", 100, 600, 10, DEFAULTS.frame_ms),
+            screen(_("Screen: sharper"), "sharper", _("Clearest words. Above about 315 wpm, Focus starts to show several words at a time.")),
+            screen(_("Screen: balanced"), "balanced", _("Focus shows one word at a time up to about 420 wpm.")),
+            screen(_("Screen: faster"), "faster", _("Focus shows one word at a time up to about 520 wpm, but words may look fainter and leave more traces.")),
+            {
+                text = _("Advanced"),
+                sub_item_table = {
+                    { text = _("Flow/Spotlight: faster updates (A2, more ghosting)"),
+                      checked_func = function() return s.refresh == "a2" end,
+                      callback = function()
+                          s.refresh = s.refresh == "a2" and "fast" or "a2"
+                          s.frame_ms = s.refresh == "a2" and 150 or DEFAULTS.frame_ms
+                      end },
+                    toggle(_("Crisp black/white words while moving"), "mono", _("Fast e-ink updates cannot draw grey. Turn off for smoother letters with more ghosting.")),
+                    spin(_("Focus: shortest step: %1 ms"), "focus_frame_ms", 80, 600, 10, DEFAULTS.focus_frame_ms),
+                    spin(_("Flow/Spotlight: shortest step: %1 ms"), "frame_ms", 100, 600, 10, DEFAULTS.frame_ms),
+                },
+            },
         },
     }
 end

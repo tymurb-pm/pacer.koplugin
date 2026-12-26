@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.5
+
+- Pacer opens paused, with the controls on the page: tap a word to choose where to start, then **Read**. **Speed read from here** still starts at once.
+- Focus: a thin line at the bottom shows how far you are in the chapter. It changes only when the screen is being cleaned anyway.
+- Paused: **Read** now stands out, and your real pace is in black instead of grey.
+- Settings: choose **Screen: sharper**, **balanced** or **faster**. The technical options are under **Advanced**.
+- Fix: after the device had been asleep once with Pacer open, it could fall asleep again in the middle of reading.
+- While paused, the device now goes to sleep on its own as usual.
+
+## 1.2.4
+
+- Fix: the **Pacer: speed read** action was unknown until a book had been opened, so buttons and gestures using it might not work after a restart.
+
 ## 1.2.3
 
 First public release.
